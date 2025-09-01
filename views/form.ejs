@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Start Chat</title>
+<style>
+  body {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    margin: 0;
+    color: #fff;
+  }
+  .chat-form {
+    background: rgba(255, 255, 255, 0.1);
+    padding: 30px 40px;
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    width: 350px;
+    backdrop-filter: blur(10px);
+  }
+  h2 {
+    text-align: center;
+    margin-bottom: 25px;
+    font-weight: 700;
+  }
+  label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+  input[type="number"] {
+    width: 100%;
+    padding: 12px 15px;
+    margin-bottom: 20px;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+  }
+  input[type="number"]:focus {
+    outline: none;
+    box-shadow: 0 0 5px 2px #d1c4e9;
+  }
+  .error {
+    color: #ff6b6b;
+    margin-bottom: 15px;
+    font-size: 14px;
+    text-align: center;
+  }
+  button {
+    width: 100%;
+    padding: 14px 0;
+    border: none;
+    border-radius: 8px;
+    background: #957dad;
+    color: #fff;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+  }
+  button:hover {
+    background: #6b4b8a;
+  }
+</style>
+</head>
+<body>
+  <form class="chat-form" id="chatForm">
+    <h2>Start Chat</h2>
+
+    <label for="senderId">Sender ID</label>
+    <input
+      type="number"
+      id="senderId"
+      name="senderId"
+      placeholder="Enter your user ID"
+      required
+      min="1"
+    />
+
+    <label for="receiverId">Receiver ID</label>
+    <input
+      type="number"
+      id="receiverId"
+      name="receiverId"
+      placeholder="Enter receiver user ID"
+      required
+      min="1"
+    />
+
+    <div id="error" class="error"></div>
+
+    <button type="submit">Go to Chat</button>
+  </form>
+
+<script>
+  const form = document.getElementById('chatForm');
+  const errorDiv = document.getElementById('error');
+
+  // ✅ Define base URL
+  const BASE_URL =
+    window.location.hostname === "localhost"
+      ? "http://localhost:3000"
+      : "http://starafaapis.appistan.co";
+
+  // ✅ Redirect helper
+  function redirectToChat(senderId, receiverId) {
+    const url = `${BASE_URL}/chat?senderId=${encodeURIComponent(senderId)}&receiverId=${encodeURIComponent(receiverId)}`;
+    console.log("🌐 Redirecting to:", url);
+    window.location.href = url;
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    errorDiv.textContent = '';
+
+    const senderId = form.senderId.value.trim();
+    const receiverId = form.receiverId.value.trim();
+
+    if (!senderId || !receiverId) {
+      errorDiv.textContent = 'Both Sender ID and Receiver ID are required.';
+      return;
+    }
+    if (senderId === receiverId) {
+      errorDiv.textContent = 'Sender and Receiver IDs must be different.';
+      return;
+    }
+
+    // ✅ Use redirect function
+    redirectToChat(senderId, receiverId);
+  });
+</script>
+
+</body>
+</html>

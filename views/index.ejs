@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat App</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="chat-container">
+        <!-- Header -->
+<!-- Header -->
+<div class="chat-header">
+  <div class="header-left">
+    <!-- <button class="back-button"><i class="fas fa-arrow-left"></i></button> -->
+   <a href="/" class="back-button"><i class="fas fa-arrow-left"></i></a>
+
+    <!-- Profile Image Container -->
+    <div class="profile-image">
+      <img id="receiver-img" src="logic.jpg" alt="Receiver Image" class="profile-img">
+    </div>
+
+    <div class="user-info">
+      <div id="receiver-name" class="user-name">Loading...</div>
+        <!-- <div id="lastSeenStatus" class="last-seen">Loading...</div> -->
+        <div id="lastSeenStatus" class="last-seen">Loading...</div>
+
+
+    </div>
+  </div>
+
+  <!-- Block/Unblock Button -->
+  <div class="header-right">
+    <button id="blockButton" class="block-button">Block</button>
+    <button id="clearChatBtn">Clear Chat</button>
+
+  </div>
+</div>
+
+ <div id="blockedNotice" class="message-blocked-notice" style="display: none;">
+  <i class="fas fa-ban"></i> <span id="blockStatusText">You blocked this user.</span>
+  <span class="unblock-text">Tap to unblock</span>
+</div>
+
+        
+        <!-- Messages -->
+        <div class="chat-messages">
+<div class="message sent" data-id="123">
+  <div class="message-content">
+    Hello there!
+    <span class="tick delivered">✔✔</span>
+  </div>
+  <div class="message-time">11:42 AM</div>
+</div>
+
+            <!-- <div class="message-blocked-notice">
+                <i class="fas fa-ban"></i> You blocked this shopper. <span class="unblock-text">Tap to unblock</span>
+            </div> -->
+            
+            <!-- <div class="message received">
+                <div class="message-content">This is your Shopper from Mondo App. I'm just around the corner from your place.</div>
+                <div class="message-time">9:41</div>
+            </div>
+            
+            <div class="message sent">
+                <div class="message-content">Awesome, thanks for letting me know! Can't wait for my delivery.</div>
+                <div class="message-time">10:10</div>
+            </div>
+            
+            <div class="message received">
+                <div class="message-content">No problem at all! I'll be there in about 15 minutes.</div>
+                <div class="message-time">10:11</div>
+            </div>
+            
+            <div class="message received">
+                <div class="message-content">I'll text you when I arrive.</div>
+                <div class="message-time">10:11</div>
+            </div> -->
+        </div>
+        
+        <!-- Input Area -->
+        <div class="message-input">
+            <input type="text" placeholder="Type a message" id="messageInput">
+            <button class="send-button" id="sendButton">
+                <i class="fas fa-paper-plane"></i>
+            </button>
+        </div>
+    </div>
+   <!-- Add this inside <head> or just before your own script.js -->
+<script src="/socket.io/socket.io.js"></script>
+
+<script src="./script.js"></script>
+
+ 
+
+
+</body>
+</html>
+
+
+
