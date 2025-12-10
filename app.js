@@ -11,27 +11,32 @@ const server = http.createServer(app);
 const io = new Server(server);
 const onlineUsers = new Map();
 
-const authenRoutes = require("./routes/authenRoutes");
-const userRoutes = require("./routes/userRoutes");
+const userRoutes = require("./routes/user.routes");
+const messageRoutes = require('./routes/message.routes');
 
 
-app.set("view engine", "ejs");
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
+app.set("view engine", "ejs");
 app.use(express.static(path.join(__dirname, "public")));
+app.set("views", path.join(__dirname, "views"));
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 require("./models/associations");
 
-app.use("/api/stars", authenRoutes);
 app.use("/api/chat", userRoutes);
+app.use('/api/messages', messageRoutes);
+
 // After setting up io
-require('./controllers/BasicChatController')(io);
+// require('./controllers/BasicChatController')(io);
+// attach sockets centrally (this will load controllers/BasicChatController internally)
+require('./sockets')(io);
 
 // const users = new Map(); // userId => socket.id
 // const connectedUsers = {};
+
 
 
 app.get("/", (req, res) => {

@@ -19,6 +19,7 @@ Chat.init(
     type: {
       type: DataTypes.STRING,
       allowNull: true,
+      defaultValue: 0,
     },
 
     receiverId: {
@@ -64,7 +65,7 @@ Chat.init(
   },
   {
     sequelize,
-    modelName: "Chat",
+    // modelName: "Chat",
     tableName: "chats",
     timestamps: true,
     paranoid: true, // Enables soft deletes

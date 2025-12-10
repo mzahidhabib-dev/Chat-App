@@ -1,7 +1,7 @@
 const axios = require("axios");
 const User = require("../models/User");
 const BlockedUser = require("../models/BlockedUser");
-const Chat = require("../models/BasicChat");
+const Chat = require("../models/Chat");
 const { Op, Sequelize } = require("sequelize");
 
 // socket/ChatController.js
