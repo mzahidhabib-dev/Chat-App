@@ -4,7 +4,6 @@ const BlockedUser = require("../models/BlockedUser");
 const Chat = require("../models/Chat");
 const { Op, Sequelize } = require("sequelize");
 
-// socket/ChatController.js
 const {
   getReceiverInfo,
   getChatMessages,

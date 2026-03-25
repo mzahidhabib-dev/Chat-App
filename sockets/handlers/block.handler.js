@@ -1,7 +1,7 @@
 // sockets/handlers/block.handler.js
-const events = require('../../utils/events');
-const logger = require('../../utils/logger');
-const userService = require('../../services/user.service');
+const events = require("../../utils/events");
+const logger = require("../../utils/logger");
+const userService = require("../../services/user.service");
 
 module.exports = function blockHandler(io, socket, socketState) {
   socket.on(events.TOGGLE_BLOCK, async ({ senderId, receiverId }) => {
@@ -21,7 +21,7 @@ module.exports = function blockHandler(io, socket, socketState) {
 
       senderSockets.forEach((sid) => {
         io.to(sid).emit(events.BLOCK_STATUS_UPDATED, {
-          youBlockedReceiver: action === 'blocked',
+          youBlockedReceiver: action === "blocked",
           isBlockedByReceiver: false,
           action,
           initiator: senderId,
@@ -31,15 +31,19 @@ module.exports = function blockHandler(io, socket, socketState) {
       recvSockets.forEach((sid) => {
         io.to(sid).emit(events.BLOCK_STATUS_UPDATED, {
           youBlockedReceiver: false,
-          isBlockedByReceiver: action === 'blocked',
+          isBlockedByReceiver: action === "blocked",
           action,
           initiator: senderId,
         });
       });
 
-      logger.log('socket:block', 'toggle_block completed', { senderId, receiverId, action });
+      logger.log("socket:block", "toggle_block completed", {
+        senderId,
+        receiverId,
+        action,
+      });
     } catch (err) {
-      logger.error('socket:block', 'toggle_block handler failed', err);
+      logger.error("socket:block", "toggle_block handler failed", err);
     }
   });
 };

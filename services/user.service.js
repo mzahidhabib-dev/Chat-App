@@ -6,7 +6,8 @@ const logger = require('../utils/logger');
 async function getUserById(id) {
   try {
     const user = await User.findOne({ where: { id }, raw: true });
-    return { success: true, user };
+    // return { success: true, user };
+
   } catch (err) {
     logger.error('service:user', 'getUserById failed', err);
     return { success: false, error: err.message || 'DB error' };
@@ -20,8 +21,13 @@ async function getBlockedUserIds(userId) {
       attributes: ['blockedId'],
       raw: true,
     });
+        console.log('😂😂 rows', rows)
+
     const ids = rows.map((r) => r.blockedId);
-    return { success: true, blockedIds: ids };
+    console.log('😂😂 ids', ids)
+    // return { success: true, blockedIds: ids };
+  return { success: true, data: ids, error: null };
+
   } catch (err) {
     logger.error('service:user', 'getBlockedUserIds failed', err);
     return { success: false, error: err.message || 'DB error' };
@@ -52,7 +58,9 @@ async function toggleBlock(blockerId, blockedId) {
     } else {
       await BlockedUser.create({ blockerId, blockedId });
       logger.log('service:user', 'toggleBlock', { action: 'block', blockerId, blockedId });
-      return { success: true, action: 'blocked' };
+      // return { success: true, action: 'blocked' };
+    return { success: true, data: { action: 'blocked' }, error: null };
+
     }
   } catch (err) {
     logger.error('service:user', 'toggleBlock failed', err);
@@ -71,10 +79,34 @@ async function updateLastSeen(userId) {
   }
 }
 
+async function canUsersInteract(userA, userB) {
+  try {
+    const res = await isBlockedBetween(userA, userB);
+
+    if (!res.success) {
+      return { success: false, error: res.error };
+    }
+
+    const blocked = res.aBlockedB || res.bBlockedA;
+
+    return {
+      success: true,
+      allowed: !blocked,
+      aBlockedB: res.aBlockedB,
+      bBlockedA: res.bBlockedA,
+    };
+  } catch (err) {
+    logger.error('service:user', 'canUsersInteract failed', err);
+    return { success: false, error: err.message || 'DB error' };
+  }
+}
+
+
 module.exports = {
   getUserById,
   getBlockedUserIds,
   isBlockedBetween,
+  canUsersInteract,
   toggleBlock,
   updateLastSeen,
 };
