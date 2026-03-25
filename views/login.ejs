@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login | Secure Portal</title>
+
+    <style>
+      :root {
+        --primary: #3b82f6;
+        --primary-hover: #2563eb;
+        --bg-gradient: linear-gradient(135deg, #0f172a, #1e293b);
+        --glass: rgba(255, 255, 255, 0.05);
+        --text-muted: #94a3b8;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: "Inter", "Segoe UI", sans-serif;
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: var(--bg-gradient);
+        color: #fff;
+        padding: 20px;
+      }
+
+      .container {
+        width: 100%;
+        max-width: 400px;
+        background: var(--glass);
+        padding: 40px 30px;
+        border-radius: 16px;
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      }
+
+      h2 {
+        text-align: center;
+        margin-bottom: 8px;
+        font-size: 28px;
+        letter-spacing: -0.5px;
+      }
+
+      p.subtitle {
+        text-align: center;
+        color: var(--text-muted);
+        font-size: 14px;
+        margin-bottom: 30px;
+      }
+
+      .input-group {
+        position: relative;
+        margin-bottom: 20px;
+      }
+
+      input {
+        width: 100%;
+        padding: 14px 16px;
+        background: rgba(0, 0, 0, 0.2);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 10px;
+        color: white;
+        outline: none;
+        transition: all 0.3s ease;
+        font-size: 15px;
+      }
+
+      input:focus {
+        border-color: var(--primary);
+        background: rgba(0, 0, 0, 0.3);
+        box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+      }
+
+      .password-wrapper {
+        position: relative;
+      }
+
+      .toggle-password {
+        position: absolute;
+        right: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        cursor: pointer;
+        color: var(--text-muted);
+        user-select: none;
+        display: flex;
+        align-items: center;
+      }
+
+      .toggle-password:hover {
+        color: #fff;
+      }
+
+      button {
+        width: 100%;
+        padding: 14px;
+        border: none;
+        border-radius: 10px;
+        background: var(--primary);
+        color: white;
+        font-weight: 600;
+        font-size: 16px;
+        cursor: pointer;
+        transition: all 0.2s;
+        margin-top: 10px;
+      }
+
+      button:hover {
+        background: var(--primary-hover);
+        transform: translateY(-1px);
+      }
+
+      button:disabled {
+        background: #475569;
+        cursor: not-allowed;
+        transform: none;
+      }
+
+      .footer-links {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        text-align: center;
+        margin-top: 25px;
+        font-size: 14px;
+      }
+
+      .link a {
+        color: #60a5fa;
+        text-decoration: none;
+        font-weight: 500;
+      }
+
+      .link a:hover {
+        text-decoration: underline;
+      }
+
+      .forgot-btn {
+        background: none;
+        border: none;
+        color: var(--text-muted);
+        font-size: 13px;
+        cursor: pointer;
+        padding: 0;
+        width: auto;
+        margin: 0 auto;
+        transition: color 0.2s;
+      }
+
+      .forgot-btn:hover {
+        color: #fff;
+      }
+
+      .error {
+        color: #fb7185;
+        background: rgba(251, 113, 133, 0.1);
+        padding: 10px;
+        border-radius: 8px;
+        font-size: 13px;
+        text-align: center;
+        margin-bottom: 20px;
+        display: none;
+      }
+
+      #toast {
+        visibility: hidden;
+        min-width: 280px;
+        max-width: 90vw;
+        background-color: #0f172a;
+        color: #f8fafc;
+        text-align: center;
+        border-radius: 10px;
+        padding: 14px 18px;
+        position: fixed;
+        z-index: 1000;
+        top: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: 14px;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+        border: 1px solid rgba(99, 102, 241, 0.6);
+        opacity: 0;
+        transition:
+          opacity 0.25s,
+          top 0.25s;
+      }
+
+      #toast.show {
+        visibility: visible;
+        opacity: 1;
+        top: 28px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h2>Welcome Back</h2>
+      <p class="subtitle">Please enter your details</p>
+
+      <div id="error" class="error"></div>
+
+      <div class="input-group">
+        <input
+          type="email"
+          id="email"
+          placeholder="Email address"
+          required
+          autocomplete="email"
+        />
+      </div>
+
+      <div class="input-group password-wrapper">
+        <input
+          type="password"
+          id="password"
+          placeholder="Password"
+          required
+          autocomplete="current-password"
+        />
+        <span class="toggle-password" onclick="togglePassword()">
+          <svg
+            id="eyeIcon"
+            xmlns="http://www.w3.org/2000/svg"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+        </span>
+      </div>
+
+      <button id="loginBtn" onclick="login()">Sign In</button>
+
+      <div class="footer-links">
+        <button class="forgot-btn" onclick="showComingSoon()">
+          Forgot password?
+        </button>
+        <div class="link">
+          Don't have an account? <a href="/signup">Create Account</a>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast">Feature coming soon!</div>
+
+    <script>
+      const BASE_URL = "http://localhost:3000";
+
+      function togglePassword() {
+        const passwordInput = document.getElementById("password");
+        const type =
+          passwordInput.getAttribute("type") === "password"
+            ? "text"
+            : "password";
+        passwordInput.setAttribute("type", type);
+      }
+
+      function showToast(message) {
+        const toast = document.getElementById("toast");
+        toast.textContent = message;
+        toast.classList.add("show");
+        setTimeout(() => {
+          toast.classList.remove("show");
+        }, 3000);
+      }
+
+      function showComingSoon() {
+        showToast("Feature coming soon!");
+      }
+
+      function showError(msg) {
+        const errorDiv = document.getElementById("error");
+        errorDiv.textContent = msg;
+        errorDiv.style.display = "block";
+      }
+
+      async function login() {
+        const email = document.getElementById("email").value.trim();
+        const password = document.getElementById("password").value;
+        const errorDiv = document.getElementById("error");
+        const btn = document.getElementById("loginBtn");
+
+        // 1. Basic Validation
+        if (!email || !password) {
+          return showError("Please fill in all fields");
+        }
+
+        // 2. Email Format Validation
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(email)) {
+          return showError("Please enter a valid email address");
+        }
+
+        errorDiv.style.display = "none";
+        btn.disabled = true;
+        btn.textContent = "Verifying...";
+
+        try {
+          const res = await fetch(`${BASE_URL}/api/login`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password }),
+          });
+
+          const data = await res.json().catch(() => ({}));
+
+          if (!res.ok || !data.success) {
+            btn.disabled = false;
+            btn.textContent = "Sign In";
+            return showError(data.message || "Invalid email or password.");
+          }
+
+          localStorage.setItem("token", data.token);
+          localStorage.setItem("userId", data.user.id);
+
+          showToast("You are now signed in. Redirecting...");
+          setTimeout(() => {
+            window.location.href = "/chat";
+          }, 1200);
+        } catch (err) {
+          btn.disabled = false;
+          btn.textContent = "Sign In";
+          showError("Unable to reach the server. Please try again.");
+        }
+      }
+    </script>
+  </body>
+</html>

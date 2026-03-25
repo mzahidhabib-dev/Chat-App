@@ -28,7 +28,11 @@ const authenticate = (req, res, next) => {
     }
 
     // Verify the token
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const verifyOptions = {};
+    if (process.env.JWT_ISSUER) verifyOptions.issuer = process.env.JWT_ISSUER;
+    if (process.env.JWT_AUDIENCE) verifyOptions.audience = process.env.JWT_AUDIENCE;
+
+    const decoded = jwt.verify(token, process.env.JWT_SECRET, verifyOptions);
 
     // Attach the decoded user payload to the request object
     req.user = decoded;

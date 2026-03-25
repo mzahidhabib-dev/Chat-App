@@ -63,7 +63,14 @@ let isLoading = false;
   window.isBlockedByReceiver = false;
 
   // Socket
-  const socket = io();
+  // const socket = io();
+ const socket = io(BASE_URL, {
+  auth: {
+    token: localStorage.getItem('token'),
+  },
+});
+
+
   socket.on("connect", () => {
     socket.emit(EVENTS.REGISTER_USER, senderId);
     socket.emit(EVENTS.GET_USER_INFO, { senderId, receiverId });
