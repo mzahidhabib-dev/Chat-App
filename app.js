@@ -15,6 +15,7 @@ const pageAuth = require("./middlewares/pageAuth");
 const errorMiddleware = require("./middlewares/error.middleware");
 const authRoutes = require("./routes/auth.routes");
 const messageRoutes = require("./routes/message.routes");
+const userRoutes = require("./routes/user.routes");
 
 if (!process.env.JWT_SECRET || String(process.env.JWT_SECRET).length < 16) {
   console.error("JWT_SECRET is missing or too short. Set a strong secret.");
@@ -40,6 +41,7 @@ require("./models/associations");
 
 app.use("/api/messages", messageRoutes);
 app.use("/api", authRoutes);
+app.use("/api/user", userRoutes);
 app.use(errorMiddleware);
 
 // After setting up io

@@ -5,8 +5,12 @@ const logger = require('../utils/logger');
 
 async function getUserById(id) {
   try {
-    const user = await User.findOne({ where: { id }, raw: true });
-    // return { success: true, user };
+    const user = await User.findOne({
+      where: { id },
+      attributes: ["id", "name", "dp"],
+      raw: true,
+    });
+    return { success: true, user };
 
   } catch (err) {
     logger.error('service:user', 'getUserById failed', err);
