@@ -2,6 +2,7 @@
 const events = require("../../utils/events");
 const logger = require("../../utils/logger");
 const userService = require("../../services/user.service");
+const chatService = require("../../services/chat.service");
 
 module.exports = function connectionHandler(io, socket, socketState) {
   // register_user event: adds socket id to state and notifies others if not blocked
@@ -15,6 +16,20 @@ module.exports = function connectionHandler(io, socket, socketState) {
       });
       socket.userId = uid;
       socketState.addSocket(uid, socket.id);
+
+      // Mark pending messages as delivered for this user and notify senders
+      const deliveredRes = await chatService.markPendingDeliveredForUser(uid);
+      if (deliveredRes.success && deliveredRes.items.length) {
+        deliveredRes.items.forEach((item) => {
+          const senderSockets = socketState.getSockets(String(item.senderId));
+          senderSockets.forEach((sid) => {
+            io.to(sid).emit(events.MESSAGE_STATUS_UPDATED, {
+              messageId: item.id,
+              status: "delivered",
+            });
+          });
+        });
+      }
 
       // notify other online users who are not blocked
       // build list of other users and check block relations (expensive but okay for small scale)
@@ -63,6 +78,7 @@ module.exports = function connectionHandler(io, socket, socketState) {
       });
       if (uid) {
         socketState.removeSocket(uid, socket.id);
+        socketState.clearActiveChat(socket.id);
 
         // update lastSeen in DB
         try {

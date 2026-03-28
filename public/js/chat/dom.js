@@ -2,6 +2,8 @@
   const $ = (sel) => document.querySelector(sel);
 
   const dom = {
+    headerLeft: document.querySelector(".header-left"),
+    headerRight: document.querySelector(".header-right"),
     lastSeenEl: $("#lastSeenStatus"),
     nameEl: $("#receiver-name"),
     imgEl: $("#receiver-img"),

@@ -14,6 +14,7 @@ module.exports = {
   NEW_MESSAGE: 'new_message',
   MESSAGE_STATUS_UPDATED: 'message_status_updated',
   MARK_AS_SEEN: 'mark_as_seen',
+  ACTIVE_CHAT: 'active_chat',
   DELETE_MESSAGE: 'delete_message',
   MESSAGE_DELETED: 'message_deleted',
 

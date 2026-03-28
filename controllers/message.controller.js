@@ -28,6 +28,49 @@ exports.sendMessage = async (req, res) => {
   }
 };
 
+exports.fetchConversations = async (req, res, next) => {
+  try {
+    const userId = req.user.id;
+
+    const result = await chatService.fetchUserConversations(userId);
+
+    return res.json({
+      success: true,
+      conversations: result,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.markConversationRead = async (req, res, next) => {
+  try {
+    const userId = req.user.id;
+    const { conversationId } = req.params;
+    if (!conversationId) {
+      return res
+        .status(400)
+        .json({ success: false, message: "conversationId required" });
+    }
+
+    const result = await chatService.markConversationRead(
+      userId,
+      Number(conversationId),
+    );
+
+    if (!result.success) {
+      return res
+        .status(404)
+        .json({ success: false, message: result.error });
+    }
+
+    return res.json({ success: true });
+  } catch (err) {
+    next(err);
+  }
+};
+
+
 exports.fetchMessages = async (req, res) => {
   try {
     const { senderId, receiverId } = req.query;

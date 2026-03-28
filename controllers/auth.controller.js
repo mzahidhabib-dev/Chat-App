@@ -36,6 +36,21 @@ const recordAttempt = (key) => {
 
 const clearAttempts = (key) => loginAttempts.delete(key);
 
+const parseCookies = (cookieHeader = "") => {
+  return cookieHeader
+    .split(";")
+    .map((c) => c.trim())
+    .filter(Boolean)
+    .reduce((acc, pair) => {
+      const idx = pair.indexOf("=");
+      if (idx === -1) return acc;
+      const key = pair.slice(0, idx);
+      const val = pair.slice(idx + 1);
+      acc[key] = decodeURIComponent(val);
+      return acc;
+    }, {});
+};
+
 exports.register = async (req, res, next) => {
   try {
     const errors = validationResult(req);
@@ -97,5 +112,27 @@ exports.login = async (req, res, next) => {
     recordAttempt(key);
     next(err); // 🔥 send to global handler
   }
+};
+
+exports.logout = async (req, res) => {
+  const cookies = parseCookies(req.headers.cookie || "");
+  const token = cookies.token;
+
+  const result = await authService.logout(token);
+  if (!result.success) {
+    return res.status(500).json({
+      success: false,
+      message: result.error || "Logout failed",
+    });
+  }
+
+  res.clearCookie("token", {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+  });
+
+  return res.json({ success: true });
 };
 

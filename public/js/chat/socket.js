@@ -3,14 +3,14 @@
 
   const initSocket = (state, dom) => {
     if (!EVENTS) {
-      console.error("EVENTS not loaded. Make sure public/js/events.js is loaded first.");
+      console.error(
+        "EVENTS not loaded. Make sure public/js/events.js is loaded first.",
+      );
       return null;
     }
 
     const socket = io(BASE_URL, {
-      auth: {
-        token: localStorage.getItem("token"),
-      },
+      withCredentials: true,
     });
 
     socket.on("connect", () => {
@@ -19,12 +19,16 @@
         senderId: state.senderId,
         receiverId: state.receiverId,
       });
-      socket.emit(EVENTS.FETCH_MESSAGES, {
-        senderId: state.senderId,
-        receiverId: state.receiverId,
-        cursor: state.cursor,
-        limit: 20,
-      });
+      // socket.emit(EVENTS.FETCH_MESSAGES, {
+      //   senderId: state.senderId,
+      //   receiverId: state.receiverId,
+      //   cursor: state.cursor,
+      //   limit: 20,
+      // });
+
+      if (window.ChatApp?.refreshConversations) {
+        window.ChatApp.refreshConversations();
+      }
     });
 
     socket.on(EVENTS.USER_ONLINE, (id) => {
@@ -107,6 +111,25 @@
           receiverId: state.receiverId,
         });
       }
+
+      const otherId =
+        String(msg.senderId) === String(state.senderId)
+          ? msg.receiverId
+          : msg.senderId;
+      const incrementUnread =
+        String(otherId) !== String(state.receiverId) &&
+        String(msg.senderId) !== String(state.senderId);
+
+      const updated = window.ChatUI.updateChatItem({
+        otherId,
+        previewText: msg.message || "New message",
+        timestamp: msg.createdAt || Date.now(),
+        incrementUnread,
+      });
+
+      if (!updated && window.ChatApp?.refreshConversations) {
+        window.ChatApp.refreshConversations();
+      }
     });
 
     socket.on(EVENTS.MESSAGE_STATUS_UPDATED, ({ messageId, status }) => {
@@ -115,9 +138,11 @@
       const contentEl = el.querySelector(".message-content");
       const oldTick = contentEl.querySelector(".tick");
       const newTickHtml =
-        status === "delivered" || status === "seen"
-          ? '<span class="tick delivered">??</span>'
-          : '<span class="tick sent">?</span>';
+        status === "seen"
+          ? '<span class="tick seen">✔✔</span>'
+          : status === "delivered"
+            ? '<span class="tick delivered">✔✔</span>'
+            : '<span class="tick sent">✔</span>';
       if (oldTick) oldTick.outerHTML = newTickHtml;
       else contentEl.insertAdjacentHTML("beforeend", newTickHtml);
     });
@@ -129,16 +154,32 @@
 
     socket.on(EVENTS.CHAT_MESSAGES, (data) => {
       if (!data || !data.success) return;
+      
 
       const { messages, nextCursor, hasMore: more } = data;
-      if (!messages || messages.length === 0) return;
+      if (!messages || messages.length === 0) {
+        state.isLoading = false;
+        state.hasMore = false;
+        return;
+      }
 
       const isFirstLoad = !state.cursor;
-      window.ChatUI.renderMessages(messages, dom, state, { prepend: !isFirstLoad });
+      window.ChatUI.renderMessages(messages, dom, state, {
+        prepend: !isFirstLoad,
+      });
 
       state.cursor = nextCursor;
       state.hasMore = more;
       state.isLoading = false;
+
+      if (isFirstLoad) {
+        requestAnimationFrame(() => {
+          dom.chatContainer.scrollTop = dom.chatContainer.scrollHeight;
+          requestAnimationFrame(() => {
+            dom.chatContainer.scrollTop = dom.chatContainer.scrollHeight;
+          });
+        });
+      }
 
       socket.emit(EVENTS.MARK_AS_SEEN, {
         senderId: state.senderId,

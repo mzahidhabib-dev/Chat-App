@@ -39,7 +39,7 @@ module.exports = function userInfoHandler(io, socket, socketState) {
         return;
       }
 
-      const receiver = userRes.data || null;
+      const receiver = userRes.user || null;
 
       // determine block status between sender and receiver (use your existing service)
       const interaction = await userService.canUsersInteract(
@@ -55,13 +55,21 @@ module.exports = function userInfoHandler(io, socket, socketState) {
       const online = !!socketState.isOnline(receiverId);
 
       // Build normalized receiver payload (only expose safe fields)
-      const payloadReceiver = {
-        id: receiver.id,
-        name: receiver.name || null,
-        dp: receiver.dp || null,
-        lastSeen: receiver.lastSeen || null,
-        online,
-      };
+      const payloadReceiver = receiver
+        ? {
+            id: receiver.id,
+            name: receiver.name || null,
+            dp: receiver.dp || null,
+            lastSeen: receiver.lastSeen || null,
+            online,
+          }
+        : {
+            id: receiverId,
+            name: null,
+            dp: null,
+            lastSeen: null,
+            online,
+          };
 
       socket.emit(events.USER_INFO_RESULT, {
         success: true,

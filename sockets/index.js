@@ -19,7 +19,13 @@ module.exports = function attachSockets(io) {
 // 🔐 Socket authentication middleware
 io.use((socket, next) => {
   try {
-    const token = socket.handshake.auth?.token;
+    const token =
+      socket.handshake.auth?.token ||
+      socket.handshake.headers?.cookie
+        ?.split(";")
+        .map((c) => c.trim())
+        .find((c) => c.startsWith("token="))
+        ?.split("=")[1];
 
     if (!token) {
       return next(new Error('Unauthorized: No token'));
@@ -30,7 +36,7 @@ io.use((socket, next) => {
     if (process.env.JWT_ISSUER) verifyOptions.issuer = process.env.JWT_ISSUER;
     if (process.env.JWT_AUDIENCE) verifyOptions.audience = process.env.JWT_AUDIENCE;
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET, verifyOptions);
+    const decoded = jwt.verify(decodeURIComponent(token), process.env.JWT_SECRET, verifyOptions);
 
     // attach user to socket (SOURCE OF TRUTH)
     socket.userId = String(decoded.id);

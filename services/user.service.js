@@ -7,7 +7,7 @@ async function getUserById(id) {
   try {
     const user = await User.findOne({
       where: { id },
-      attributes: ["id", "name", "dp"],
+      attributes: ["id", "name", "dp", "online","lastSeen"],
       raw: true,
     });
     return { success: true, user };

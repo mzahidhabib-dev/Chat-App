@@ -13,24 +13,17 @@
   <div class="app-shell">
     <aside class="sidebar">
       <div class="sidebar-header">
-
-        <!-- <div class="brand">
-        
-          <div class="brand-mark">C</div>
-          <div class="brand-text">
-            <div class="brand-title">ChatFlow</div>
-            <div class="brand-subtitle">Direct messages</div>
-          </div>
-        </div> -->
-
-        <div class="me-block">
+        <div class="me-block" id="meToggle" role="button" tabindex="0" aria-haspopup="true" aria-expanded="false">
           <img id="meAvatar" src="/uploads/default-avatar.png" alt="Me" />
           <div class="me-meta">
             <div id="meName">Loading...</div>
             <div id="meEmail" class="me-sub">Loading...</div>
           </div>
+          <i class="fas fa-ellipsis-vertical me-menu-icon" aria-hidden="true"></i>
         </div>
-
+        <div class="me-menu" id="meMenu" role="menu" aria-hidden="true">
+          <button id="logoutBtn" class="me-menu-item" role="menuitem">Logout</button>
+        </div>
 
         <button class="new-chat-btn" title="Start new chat">
           <i class="fas fa-pen"></i>
@@ -57,7 +50,7 @@
           </div>
         </button>
 
-        <button class="chat-item active" type="button">
+        <!-- <button class="chat-item active" type="button">
           <div class="avatar">
             <img src="/uploads/default-avatar.png" alt="User" />
             <span class="presence online"></span>
@@ -83,7 +76,7 @@
             </div>
             <div class="chat-preview">Sent the files in the drive.</div>
           </div>
-        </button>
+        </button> -->
       </div>
     </aside>
 

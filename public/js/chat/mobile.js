@@ -7,20 +7,28 @@
     };
     const closeChat = () => body.classList.remove("chat-open");
 
-    document.querySelectorAll(".chat-item").forEach((item) => {
-      item.addEventListener("click", openChat);
-    });
+    const list = document.querySelector(".chat-list");
+    if (list) {
+      list.addEventListener("click", (e) => {
+        const item = e.target.closest(".chat-item");
+        if (item) openChat();
+      });
+    }
 
     const backBtn = document.getElementById("backToList");
     if (backBtn) {
       backBtn.addEventListener("click", (e) => {
         e.preventDefault();
         closeChat();
+        document.dispatchEvent(new CustomEvent("chat:closed"));
       });
     }
 
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") closeChat();
+      if (e.key === "Escape") {
+        closeChat();
+        document.dispatchEvent(new CustomEvent("chat:closed"));
+      }
     });
 
     window.addEventListener("resize", () => {

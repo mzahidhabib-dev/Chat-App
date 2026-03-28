@@ -5,6 +5,7 @@ const {
   registerValidation,
   loginValidation,
 } = require("../validators/auth.validator");
+const apiAuth = require("../middlewares/apiAuth");
 
 router.post(
   "/register",
@@ -17,5 +18,7 @@ router.post(
   loginValidation,
   authController.login,
 );
+
+router.post("/logout", apiAuth, authController.logout);
 
 module.exports = router;

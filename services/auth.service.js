@@ -52,7 +52,21 @@ async function login({ email, password }) {
   };
 }
 
+async function logout(token) {
+  try {
+    if (!token) {
+      return { success: true };
+    }
+    const { blacklistToken } = require("../middlewares/middleware");
+    blacklistToken(token);
+    return { success: true };
+  } catch (err) {
+    return { success: false, error: err.message || "Logout failed" };
+  }
+}
+
 module.exports = {
   register,
   login,
+  logout,
 };
