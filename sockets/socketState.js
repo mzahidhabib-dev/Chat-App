@@ -3,6 +3,7 @@
 // Keep small and explicit so we can swap to Redis later if needed.
 
 const onlineUsers = new Map(); // userId (string) => Set of socketIds
+const activeChatBySocket = new Map(); // socketId => otherUserId
 
 function addSocket(userId, socketId) {
   if (!userId) return;
@@ -22,6 +23,28 @@ function removeSocket(userId, socketId) {
   else onlineUsers.set(key, set);
 }
 
+function setActiveChat(socketId, otherUserId) {
+  if (!socketId) return;
+  if (otherUserId) {
+    activeChatBySocket.set(socketId, String(otherUserId));
+  } else {
+    activeChatBySocket.delete(socketId);
+  }
+}
+
+function clearActiveChat(socketId) {
+  if (!socketId) return;
+  activeChatBySocket.delete(socketId);
+}
+
+function isUserActiveWith(userId, otherUserId) {
+  const sockets = getSockets(userId);
+  if (!sockets || sockets.length === 0) return false;
+  return sockets.some(
+    (sid) => activeChatBySocket.get(sid) === String(otherUserId),
+  );
+}
+
 function getSockets(userId) {
   if (!userId) return null;
   const set = onlineUsers.get(String(userId));
@@ -35,12 +58,17 @@ function isOnline(userId) {
 
 function clearAll() {
   onlineUsers.clear();
+  activeChatBySocket.clear();
 }
 
 module.exports = {
   onlineUsers,
+  activeChatBySocket,
   addSocket,
   removeSocket,
+  setActiveChat,
+  clearActiveChat,
+  isUserActiveWith,
   getSockets,
   isOnline,
   clearAll,

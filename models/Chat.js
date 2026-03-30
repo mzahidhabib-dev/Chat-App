@@ -27,10 +27,7 @@ Chat.init(
       allowNull: false,
     },
 
-    // readStatus: {
-    //   type: DataTypes.INTEGER,
-    //   defaultValue: 0, // 0 = unread, 1 = read
-    // },
+    
     status: {
       type: DataTypes.ENUM("sent", "delivered", "seen"),
       defaultValue: "sent",
@@ -46,22 +43,7 @@ Chat.init(
       defaultValue: [],
     },
 
-    // messageType: {
-    //     type: DataTypes.TEXT,
-    //     allowNull: false,
-    // },
-    // issueHistoryId: {
-    //     type: DataTypes.STRING,
-    //     allowNull: false,
-    // },
-
-    // createdAt: {
-    //     type: DataTypes.DATE,
-    //     defaultValue: DataTypes.NOW,
-    // },
-    // updatedAt: {
-    //     type: DataTypes.DATE,
-    // },
+    
   },
   {
     sequelize,

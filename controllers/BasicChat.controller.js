@@ -4,7 +4,6 @@ const BlockedUser = require("../models/BlockedUser");
 const Chat = require("../models/Chat");
 const { Op, Sequelize } = require("sequelize");
 
-// socket/ChatController.js
 const {
   getReceiverInfo,
   getChatMessages,
@@ -35,7 +34,7 @@ module.exports = (io) => {
           const blocked = await getBlockedUserIds(otherUserId);
           blockedYouMap.set(
             otherUserId,
-            blocked.includes(parseInt(userId)) // did they block you?
+            blocked.includes(parseInt(userId)), // did they block you?
           );
         }
 
@@ -78,7 +77,7 @@ module.exports = (io) => {
         // ✅ STEP: Update last seen
         const lastSeen = await User.update(
           { lastSeen: new Date() },
-          { where: { id: userId } }
+          { where: { id: userId } },
         );
         if (lastSeen) {
           console.log(`⏱️ Updated lastSeen for user ${userId}`);
@@ -132,7 +131,7 @@ module.exports = (io) => {
       try {
         const result = await Chat.update(
           { deletedAt: new Date() },
-          { where: { id: messageId, senderId } }
+          { where: { id: messageId, senderId } },
         );
 
         console.log("✅ DB update result:", result);
@@ -212,7 +211,7 @@ module.exports = (io) => {
         // 👤 Update sender’s UI
         if (senderSocketId) {
           console.log(
-            `📤 Emitting to sender ${senderId}: youBlockedReceiver = ${isBlocked}`
+            `📤 Emitting to sender ${senderId}: youBlockedReceiver = ${isBlocked}`,
           );
           io.to(senderSocketId).emit("block_status_updated", {
             youBlockedReceiver: isBlocked,
@@ -224,7 +223,7 @@ module.exports = (io) => {
         // 👥 Update receiver’s UI
         if (receiverSocketId) {
           console.log(
-            `📤 Emitting to receiver ${receiverId}: isBlockedByReceiver = ${isBlocked}`
+            `📤 Emitting to receiver ${receiverId}: isBlockedByReceiver = ${isBlocked}`,
           );
           io.to(receiverSocketId).emit("block_status_updated", {
             youBlockedReceiver: false,
@@ -242,7 +241,7 @@ module.exports = (io) => {
 
     socket.on("get_user_info", async ({ senderId, receiverId }) => {
       console.log(
-        `🔍 Fetching user info for sender: ${senderId}, receiver: ${receiverId}`
+        `🔍 Fetching user info for sender: ${senderId}, receiver: ${receiverId}`,
       );
       try {
         const result = await getReceiverInfo(senderId, receiverId);
@@ -277,10 +276,10 @@ module.exports = (io) => {
         ]);
 
         const senderBlockedReceiver = senderBlockedList.includes(
-          parseInt(receiverId)
+          parseInt(receiverId),
         );
         const receiverBlockedSender = receiverBlockedList.includes(
-          parseInt(senderId)
+          parseInt(senderId),
         );
 
         if (senderBlockedReceiver || receiverBlockedSender) {
@@ -307,7 +306,7 @@ module.exports = (io) => {
         if (receiverSocketId) {
           await Chat.update(
             { status: "delivered" },
-            { where: { id: savedMsg.id } }
+            { where: { id: savedMsg.id } },
           );
 
           savedMsg.status = "delivered"; // Update object locally
@@ -335,7 +334,7 @@ module.exports = (io) => {
         ) {
           await chatListManager.updateChatListAfterNewMessage(
             senderId,
-            receiverId
+            receiverId,
           );
         }
       } catch (err) {
@@ -348,7 +347,7 @@ module.exports = (io) => {
     socket.on("mark_as_seen", async ({ senderId, receiverId }) => {
       try {
         console.log(
-          `👁️ mark_as_seen triggered by ${senderId} for messages from ${receiverId}`
+          `👁️ mark_as_seen triggered by ${senderId} for messages from ${receiverId}`,
         );
 
         // Update messages in DB
@@ -360,7 +359,7 @@ module.exports = (io) => {
               receiverId: senderId, // viewer is the original receiver
               status: { [Op.ne]: "seen" },
             },
-          }
+          },
         );
 
         console.log(`✅ ${updatedCount} messages marked as seen`);
@@ -389,7 +388,7 @@ module.exports = (io) => {
               "📤 Seen update sent to",
               senderSocketId,
               "for msg",
-              msg.id
+              msg.id,
             );
           });
         } else {
