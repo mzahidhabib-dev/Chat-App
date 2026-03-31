@@ -139,10 +139,10 @@
       const oldTick = contentEl.querySelector(".tick");
       const newTickHtml =
         status === "seen"
-          ? '<span class="tick seen">✔✔</span>'
+          ? '<span class="tick seen">&#10003;&#10003;</span>'
           : status === "delivered"
-            ? '<span class="tick delivered">✔✔</span>'
-            : '<span class="tick sent">✔</span>';
+            ? '<span class="tick delivered">&#10003;&#10003;</span>'
+            : '<span class="tick sent">&#10003;</span>';
       if (oldTick) oldTick.outerHTML = newTickHtml;
       else contentEl.insertAdjacentHTML("beforeend", newTickHtml);
     });

@@ -1,4 +1,5 @@
 const jwt = require("jsonwebtoken");
+const { isTokenBlacklisted } = require("../utils/tokenBlacklist");
 
 const parseCookies = (cookieHeader = "") => {
   return cookieHeader
@@ -15,7 +16,7 @@ const parseCookies = (cookieHeader = "") => {
     }, {});
 };
 
-const apiAuth = (req, res, next) => {
+const apiAuth = async (req, res, next) => {
   const cookies = parseCookies(req.headers.cookie || "");
   const token = cookies.token;
 
@@ -27,6 +28,14 @@ const apiAuth = (req, res, next) => {
   }
 
   try {
+    const blacklisted = await isTokenBlacklisted(token);
+    if (blacklisted) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized.",
+      });
+    }
+
     const verifyOptions = {};
     if (process.env.JWT_ISSUER) verifyOptions.issuer = process.env.JWT_ISSUER;
     if (process.env.JWT_AUDIENCE) verifyOptions.audience = process.env.JWT_AUDIENCE;
@@ -35,6 +44,12 @@ const apiAuth = (req, res, next) => {
     req.user = decoded;
     return next();
   } catch (err) {
+    if (err?.name === "AbortError" || err?.code === "ECONNREFUSED") {
+      return res.status(503).json({
+        success: false,
+        message: "Auth service unavailable.",
+      });
+    }
     return res.status(401).json({
       success: false,
       message: "Unauthorized.",

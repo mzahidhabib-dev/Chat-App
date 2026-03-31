@@ -11,8 +11,8 @@
     const ticks =
       String(msg.senderId) === String(state.senderId)
         ? msg.status === "delivered" || msg.status === "seen"
-          ? '<span class="tick delivered">??</span>'
-          : '<span class="tick sent">?</span>'
+          ? '<span class="tick delivered">&#10003;&#10003;</span>'
+          : '<span class="tick sent">&#10003;</span>'
         : "";
 
     div.innerHTML = `<div class="message-content"><span class="text">${escapeHtml(

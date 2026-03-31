@@ -1,12 +1,10 @@
-const jwt = require('jsonwebtoken');
-
-// Centralized blacklist storage
-const blacklistedTokens = new Set(); // Shared Set for blacklisted tokens
+const jwt = require("jsonwebtoken");
+const { blacklistToken, isTokenBlacklisted } = require("../utils/tokenBlacklist");
 
 /**
  * Middleware to authenticate user and validate JWT
  */
-const authenticate = (req, res, next) => {
+const authenticate = async (req, res, next) => {
   const authHeader = req.headers['authorization'];
 
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -19,11 +17,12 @@ const authenticate = (req, res, next) => {
   const token = authHeader.split(' ')[1];
 
   try {
-    // Check if the token is blacklisted
-    if (blacklistedTokens.has(token)) {
+    // Check if the token is blacklisted (Redis)
+    const blacklisted = await isTokenBlacklisted(token);
+    if (blacklisted) {
       return res.status(401).json({
         success: false,
-        message: 'Token is invalid or blacklisted.',
+        message: "Token is invalid or blacklisted.",
       });
     }
 
@@ -39,7 +38,13 @@ const authenticate = (req, res, next) => {
 
     next(); // Allow the request to proceed
   } catch (error) {
-    console.error('JWT Authentication Error:', error.message);
+    if (error?.name === "AbortError" || error?.code === "ECONNREFUSED") {
+      return res.status(503).json({
+        success: false,
+        message: "Auth service unavailable.",
+      });
+    }
+    console.error("JWT Authentication Error:", error.message);
 
     const errorMessage =
       error.name === 'TokenExpiredError'
@@ -53,14 +58,4 @@ const authenticate = (req, res, next) => {
   }
 };
 
-/**
- * Utility to blacklist a token (e.g., during logout)
- * @param {string} token - The token to blacklist
- */
-const blacklistToken = (token) => {
-  blacklistedTokens.add(token);
-  // Set a cleanup mechanism for expired tokens in memory (optional for in-memory storage)
-  setTimeout(() => blacklistedTokens.delete(token), 24 * 60 * 60 * 1000); // 1-day timeout
-};
-
-module.exports = { authenticate, blacklistToken, blacklistedTokens };
+module.exports = { authenticate, blacklistToken };

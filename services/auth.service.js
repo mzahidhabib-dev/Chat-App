@@ -57,8 +57,8 @@ async function logout(token) {
     if (!token) {
       return { success: true };
     }
-    const { blacklistToken } = require("../middlewares/middleware");
-    blacklistToken(token);
+    const { blacklistToken } = require("../utils/tokenBlacklist");
+    await blacklistToken(token);
     return { success: true };
   } catch (err) {
     return { success: false, error: err.message || "Logout failed" };
