@@ -34,6 +34,12 @@ const Message = sequelize.define(
       defaultValue: false,
       field: "is_deleted",
     },
+    deletedFor: {
+      type: DataTypes.JSON,
+      allowNull: false,
+      defaultValue: [],
+      field: "deleted_for",
+    },
   },
   {
     tableName: "messages",

@@ -15,6 +15,8 @@ window.EVENTS = {
   ACTIVE_CHAT: 'active_chat',
   DELETE_MESSAGE: 'delete_message',
   MESSAGE_DELETED: 'message_deleted',
+  DELETE_MESSAGE_FOR_ME: 'delete_message_for_me',
+  MESSAGE_DELETED_FOR_ME: 'message_deleted_for_me',
   FETCH_MESSAGES: 'fetch_messages',
   CHAT_MESSAGES: 'chat_messages',
   CLEAR_CHAT: 'clear_chat',

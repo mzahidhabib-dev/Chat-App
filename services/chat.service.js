@@ -111,6 +111,7 @@ async function deleteMessageForEveryone(messageId, senderId) {
 
     await msg.update({ isDeleted: true,  });
 
+    let wasLast = false;
     // If last message, update conversation preview
     if (msg.conversationId) {
       const convo = await Conversation.findOne({
@@ -119,6 +120,7 @@ async function deleteMessageForEveryone(messageId, senderId) {
         raw: true,
       });
       if (convo && Number(convo.lastMessageId) === Number(msg.id)) {
+        wasLast = true;
         await Conversation.update(
           { lastMessageText: "Message deleted" },
           { where: { id: msg.conversationId } },
@@ -130,9 +132,34 @@ async function deleteMessageForEveryone(messageId, senderId) {
       messageId,
       senderId,
     });
-    return { success: true };
+    return { success: true, conversationId: msg.conversationId, wasLast };
   } catch (err) {
     logger.error("service:chat", "deleteMessageForEveryone failed", err);
+    return { success: false, data: null, error: err.message || "DB error" };
+  }
+}
+
+/**
+ * Delete message for a specific user only (hide on fetch)
+ */
+async function deleteMessageForMe(messageId, userId) {
+  try {
+    const msg = await Message.findOne({ where: { id: messageId } });
+    if (!msg) {
+      return { success: false, error: "Message not found" };
+    }
+
+    const current = Array.isArray(msg.deletedFor) ? msg.deletedFor : [];
+    const updated = Array.from(new Set([...current.map(String), String(userId)]));
+    await msg.update({ deletedFor: updated });
+
+    logger.log("service:chat", "deleteMessageForMe", {
+      messageId,
+      userId,
+    });
+    return { success: true };
+  } catch (err) {
+    logger.error("service:chat", "deleteMessageForMe failed", err);
     return { success: false, data: null, error: err.message || "DB error" };
   }
 }
@@ -142,7 +169,7 @@ async function deleteMessageForEveryone(messageId, senderId) {
  */
 async function clearChatForUser(userId, otherUserId) {
   try {
-    logger.log("service:chat", "clearChatForUser", { userId, otherUserId });
+    logger.log("⚠️⚠️service:chat", "clearChatForUser", { userId, otherUserId });
 
     const conversationId = await findConversationBetween(userId, otherUserId);
     if (!conversationId) return { success: true };
@@ -192,7 +219,7 @@ async function fetchMessagesForUser(
       return { success: true, messages: [], nextCursor: null, hasMore: false };
     }
 
-    const whereClause = { conversationId, isDeleted: false };
+    const whereClause = { conversationId };
     const participant = await ConversationParticipant.findOne({
       where: { conversationId, userId: requesterId },
       attributes: ["clearedAt"],
@@ -216,13 +243,25 @@ async function fetchMessagesForUser(
       oldestId: rows.length ? rows[rows.length - 1].id : null,
       newestId: rows.length ? rows[0].id : null,
     });
-    const messages = rows.reverse();
+    const filtered = rows.filter((row) => {
+      const list = Array.isArray(row.deletedFor) ? row.deletedFor : [];
+      return !list.map(String).includes(String(requesterId));
+    });
+    const messages = filtered.reverse();
+
+    const otherParticipant = await ConversationParticipant.findOne({
+      where: { conversationId, userId: otherUserId },
+      attributes: ["lastReadMessageId"],
+      raw: true,
+    });
+    const otherLastReadId = otherParticipant?.lastReadMessageId || 0;
 
     return {
       success: true,
       messages,
       nextCursor: messages.length ? messages[0].id : null,
       hasMore: rows.length === limit && messages.length > 0,
+      otherLastReadId,
     };
   } catch (err) {
     logger.error("service:chat", "fetchMessagesForUser failed", err);
@@ -328,28 +367,54 @@ async function fetchUserConversations(userId) {
 
         const lastReadId = self?.lastReadMessageId || 0;
         const clearedAt = self?.clearedAt ? new Date(self.clearedAt) : null;
-        const lastMessageAt = c.lastMessageAt ? new Date(c.lastMessageAt) : null;
-        const unreadCount = await Message.count({
+
+        const unreadRows = await Message.findAll({
           where: {
             conversationId: c.id,
             senderId: { [Op.ne]: userId },
             id: { [Op.gt]: lastReadId },
           },
+          attributes: ["id", "isDeleted", "deletedFor", "createdAt"],
+          raw: true,
+        });
+        const unreadCount = unreadRows.filter((row) => {
+          if (row.isDeleted) return false;
+          if (clearedAt && new Date(row.createdAt) <= clearedAt) return false;
+          const list = Array.isArray(row.deletedFor) ? row.deletedFor : [];
+          return !list.map(String).includes(String(userId));
+        }).length;
+
+        // Build a user-specific preview by finding the latest visible message.
+        const recentRows = await Message.findAll({
+          where: { conversationId: c.id },
+          order: [["id", "DESC"]],
+          limit: 50,
+          raw: true,
+        });
+        const visible = recentRows.find((row) => {
+          if (clearedAt && new Date(row.createdAt) <= clearedAt) return false;
+          const list = Array.isArray(row.deletedFor) ? row.deletedFor : [];
+          return !list.map(String).includes(String(userId));
         });
 
-        const isClearedForUser =
-          clearedAt && lastMessageAt && lastMessageAt <= clearedAt;
+        const isClearedForUser = !!clearedAt && !visible;
 
         const previewText = isClearedForUser
           ? "Chat cleared"
-          : c.lastMessageText;
+          : visible
+            ? (visible.isDeleted ? "Message deleted" : visible.message)
+            : "No messages yet";
 
-        const previewAt = isClearedForUser ? null : c.lastMessageAt;
+        const previewAt = isClearedForUser
+          ? null
+          : visible
+            ? visible.createdAt
+            : null;
 
         return {
           conversationId: c.id,
           type: c.type,
-          lastMessageId: c.lastMessageId,
+          lastMessageId: visible ? visible.id : c.lastMessageId,
           lastMessageText: previewText,
           lastMessageAt: previewAt,
           unreadCount: isClearedForUser ? 0 : unreadCount,
@@ -435,6 +500,7 @@ module.exports = {
   createMessage,
   updateMessageStatus,
   deleteMessageForEveryone,
+  deleteMessageForMe,
   clearChatForUser,
   fetchMessagesForUser,
   fetchUserConversations,

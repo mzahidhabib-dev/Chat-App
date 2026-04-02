@@ -44,6 +44,29 @@
     const socket = window.ChatSocket.initSocket(state, dom);
     if (!socket) return;
 
+    const deleteModal = document.getElementById("deleteModal");
+    const deleteForMeBtn = document.getElementById("deleteForMeBtn");
+    const deleteForAllBtn = document.getElementById("deleteForAllBtn");
+    const deleteCancelBtn = document.getElementById("deleteCancelBtn");
+    let pendingDelete = { messageId: null, isSent: false };
+
+    const openDeleteModal = ({ messageId, isSent }) => {
+      if (!deleteModal) return;
+      pendingDelete = { messageId, isSent };
+      deleteModal.classList.add("open");
+      deleteModal.setAttribute("aria-hidden", "false");
+      if (deleteForAllBtn) {
+        deleteForAllBtn.style.display = isSent ? "inline-flex" : "none";
+      }
+    };
+
+    const closeDeleteModal = () => {
+      if (!deleteModal) return;
+      deleteModal.classList.remove("open");
+      deleteModal.setAttribute("aria-hidden", "true");
+      pendingDelete = { messageId: null, isSent: false };
+    };
+
     const meToggle = document.getElementById("meToggle");
     const meMenu = document.getElementById("meMenu");
     const logoutBtn = document.getElementById("logoutBtn");
@@ -224,17 +247,47 @@
     dom.chatContainer.addEventListener("click", (ev) => {
       const msgEl = ev.target.closest(".message");
       if (!msgEl) return;
-      if (msgEl.classList.contains("sent")) {
-        const id = msgEl.dataset.id;
-        if (confirm("Delete this message for everyone?")) {
-          socket.emit(EVENTS.DELETE_MESSAGE, {
-            messageId: id,
-            senderId: state.senderId,
-            receiverId: state.receiverId,
-          });
-        }
-      }
+      const id = msgEl.dataset.id;
+      const isSent = msgEl.classList.contains("sent");
+      openDeleteModal({ messageId: id, isSent });
     });
+
+    if (deleteModal) {
+      deleteModal.addEventListener("click", (ev) => {
+        if (ev.target === deleteModal) closeDeleteModal();
+      });
+    }
+
+    document.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape") closeDeleteModal();
+    });
+
+    if (deleteForMeBtn) {
+      deleteForMeBtn.addEventListener("click", () => {
+        if (!pendingDelete.messageId) return;
+        socket.emit(EVENTS.DELETE_MESSAGE_FOR_ME, {
+          messageId: pendingDelete.messageId,
+          userId: state.senderId,
+        });
+        closeDeleteModal();
+      });
+    }
+
+    if (deleteForAllBtn) {
+      deleteForAllBtn.addEventListener("click", () => {
+        if (!pendingDelete.messageId || !pendingDelete.isSent) return;
+        socket.emit(EVENTS.DELETE_MESSAGE, {
+          messageId: pendingDelete.messageId,
+          senderId: state.senderId,
+          receiverId: state.receiverId,
+        });
+        closeDeleteModal();
+      });
+    }
+
+    if (deleteCancelBtn) {
+      deleteCancelBtn.addEventListener("click", closeDeleteModal);
+    }
 
     dom.clearChatBtn.addEventListener("click", () => {
       if (!state.receiverId) return;

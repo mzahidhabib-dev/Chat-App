@@ -8,15 +8,30 @@
     div.className = `message ${String(msg.senderId) === String(state.senderId) ? "sent" : "received"}`;
     div.dataset.id = msg.id;
 
-    const ticks =
-      String(msg.senderId) === String(state.senderId)
-        ? msg.status === "delivered" || msg.status === "seen"
+    const isSender = String(msg.senderId) === String(state.senderId);
+    const isSeen =
+      isSender &&
+      typeof state.otherLastReadId === "number" &&
+      Number(msg.id) <= Number(state.otherLastReadId);
+    const isDelivered = msg.status === "delivered";
+
+    const ticks = isSender
+      ? isSeen
+        ? '<span class="tick seen">&#10003;&#10003;</span>'
+        : isDelivered
           ? '<span class="tick delivered">&#10003;&#10003;</span>'
           : '<span class="tick sent">&#10003;</span>'
-        : "";
+      : "";
+
+    const isDeleted = !!msg.isDeleted;
+    const deletedText =
+      String(msg.senderId) === String(state.senderId)
+        ? "You deleted this message."
+        : "This message was deleted.";
+    const displayText = isDeleted ? deletedText : msg.message;
 
     div.innerHTML = `<div class="message-content"><span class="text">${escapeHtml(
-      msg.message,
+      displayText,
     )}</span>${ticks}</div><div class="message-time">${formatTimeOnly(
       msgTime,
     )}</div>`;
@@ -36,18 +51,14 @@
     const prevHeight = dom.chatContainer.scrollHeight;
     let lastDate = null;
     const existingTopSeparator = (() => {
-      const first = dom.chatContainer.firstElementChild;
-      if (first && first.classList.contains("date-separator")) {
-        return first.textContent || "";
-      }
-      return "";
+      const firstSep = dom.chatContainer.querySelector(".date-separator");
+      return firstSep ? firstSep.textContent || "" : "";
     })();
     const existingBottomSeparator = (() => {
-      const last = dom.chatContainer.lastElementChild;
-      if (last && last.classList.contains("date-separator")) {
-        return last.textContent || "";
-      }
-      return "";
+      const seps = dom.chatContainer.querySelectorAll(".date-separator");
+      if (!seps || seps.length === 0) return "";
+      const lastSep = seps[seps.length - 1];
+      return lastSep ? lastSep.textContent || "" : "";
     })();
     let isFirstSeparator = true;
 
@@ -103,7 +114,7 @@
       dom.messageInput.disabled = true;
       dom.sendButton.disabled = true;
       dom.blockedNotice.style.display = "block";
-      dom.blockStatusText.textContent = "You blocked this user.";
+      dom.blockStatusText.textContent = "You blocked this user. Unblock to send messages.";
     } else if (state.isBlockedByReceiver) {
       dom.blockBtn.textContent = "Block";
       dom.messageInput.disabled = true;

@@ -111,7 +111,7 @@
 
       <div id="blockedNotice" class="message-blocked-notice" style="display: none;">
         <i class="fas fa-ban"></i>
-        <span id="blockStatusText">You blocked this user.</span>
+        <span id="blockStatusText">You blocked this user. Unblock to resume conversation.</span>
         <span class="unblock-text"></span>
       </div>
 
@@ -135,6 +135,19 @@
         </button>
       </div>
     </main>
+  </div>
+
+  <div id="deleteModal" class="modal-overlay" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+      <div class="modal-header">
+        <h3 id="deleteModalTitle">Delete message?</h3>
+      </div>
+      <div class="modal-actions">
+        <button id="deleteForMeBtn" class="btn-secondary" type="button">Delete for me</button>
+        <button id="deleteForAllBtn" class="btn-danger" type="button">Delete for everyone</button>
+        <button id="deleteCancelBtn" class="btn-ghost" type="button">Cancel</button>
+      </div>
+    </div>
   </div>
 
   <script src="/socket.io/socket.io.js"></script>

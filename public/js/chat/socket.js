@@ -32,6 +32,7 @@
     });
 
     socket.on(EVENTS.USER_ONLINE, (id) => {
+      if (state.youBlockedReceiver || state.isBlockedByReceiver) return;
       if (String(id) === String(state.receiverId)) {
         state.isReceiverOnline = true;
         dom.lastSeenEl.textContent = "Online";
@@ -40,6 +41,7 @@
     });
 
     socket.on(EVENTS.USER_OFFLINE, (id) => {
+      if (state.youBlockedReceiver || state.isBlockedByReceiver) return;
       if (String(id) === String(state.receiverId)) {
         state.isReceiverOnline = false;
         window.ChatUI.updateStatusDot(dom, false);
@@ -51,12 +53,14 @@
     });
 
     socket.on(EVENTS.TYPING, (id) => {
+      if (state.youBlockedReceiver || state.isBlockedByReceiver) return;
       if (String(id) === String(state.receiverId)) {
         dom.lastSeenEl.textContent = "Typing...";
       }
     });
 
     socket.on(EVENTS.STOP_TYPING, (id) => {
+      if (state.youBlockedReceiver || state.isBlockedByReceiver) return;
       if (String(id) === String(state.receiverId)) {
         dom.lastSeenEl.textContent = state.isReceiverOnline
           ? "Online"
@@ -78,14 +82,17 @@
       state.youBlockedReceiver = youBlockedReceiver;
       window.ChatUI.updateBlockUI(dom, state);
 
-      if (isBlockedByReceiver) {
-        dom.nameEl.textContent = "Blocked";
-        dom.imgEl.src = "/uploads/default.jpg";
+      // Always show name/avatar even when blocked
+      window.ChatUI.updateReceiverInfo(dom, state, receiver);
+
+      // If blocked (either direction), hide presence/last seen
+      if (state.youBlockedReceiver || state.isBlockedByReceiver) {
         dom.lastSeenEl.textContent = "";
+        if (dom.statusDot) dom.statusDot.style.visibility = "hidden";
         return;
       }
 
-      window.ChatUI.updateReceiverInfo(dom, state, receiver);
+      if (dom.statusDot) dom.statusDot.style.visibility = "visible";
     });
 
     socket.on(EVENTS.BLOCK_STATUS_UPDATED, (data) => {
@@ -147,20 +154,55 @@
       else contentEl.insertAdjacentHTML("beforeend", newTickHtml);
     });
 
-    socket.on(EVENTS.MESSAGE_DELETED, ({ messageId }) => {
+    socket.on(EVENTS.MESSAGE_DELETED, ({ messageId, conversationId, wasLast }) => {
+      const el = document.querySelector(`.message[data-id="${messageId}"]`);
+      if (el) {
+        const textEl = el.querySelector(".message-content .text");
+        const isSent = el.classList.contains("sent");
+        if (textEl) {
+          textEl.textContent = isSent
+            ? "You deleted this message."
+            : "This message was deleted.";
+        }
+      }
+
+      if (wasLast) {
+        const listItem = conversationId
+          ? document.querySelector(`.chat-item[data-conversation-id="${conversationId}"]`)
+          : null;
+        const otherId = listItem?.dataset?.otherId || state.receiverId;
+        if (otherId) {
+          window.ChatUI.updateChatItem({
+            otherId,
+            previewText: "Message deleted",
+            timestamp: Date.now(),
+            incrementUnread: false,
+          });
+        }
+      }
+    });
+
+    socket.on(EVENTS.MESSAGE_DELETED_FOR_ME, ({ messageId }) => {
       const el = document.querySelector(`.message[data-id="${messageId}"]`);
       if (el) el.remove();
+      if (window.ChatApp?.refreshConversations) {
+        window.ChatApp.refreshConversations();
+      }
     });
 
     socket.on(EVENTS.CHAT_MESSAGES, (data) => {
       if (!data || !data.success) return;
       
 
-      const { messages, nextCursor, hasMore: more } = data;
+      const { messages, nextCursor, hasMore: more, otherLastReadId } = data;
       if (!messages || messages.length === 0) {
         state.isLoading = false;
         state.hasMore = false;
         return;
+      }
+
+      if (typeof otherLastReadId === "number") {
+        state.otherLastReadId = otherLastReadId;
       }
 
       const isFirstLoad = !state.cursor;

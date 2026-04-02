@@ -168,14 +168,45 @@ module.exports = function messageHandler(io, socket, socketState) {
         const recvSockets = socketState.getSockets(String(receiverId));
         const senderSockets = socketState.getSockets(String(senderId));
 
+        const payload = {
+          messageId,
+          conversationId: res.conversationId || null,
+          wasLast: !!res.wasLast,
+        };
         recvSockets.forEach((sid) =>
-          io.to(sid).emit(events.MESSAGE_DELETED, { messageId }),
+          io.to(sid).emit(events.MESSAGE_DELETED, payload),
         );
         senderSockets.forEach((sid) =>
-          io.to(sid).emit(events.MESSAGE_DELETED, { messageId }),
+          io.to(sid).emit(events.MESSAGE_DELETED, payload),
         );
       } catch (err) {
         logger.error("socket:message", "delete_message handler failed", err);
+        socket.emit(events.ERROR, { message: "Internal server error" });
+      }
+    },
+  );
+
+  socket.on(
+    events.DELETE_MESSAGE_FOR_ME,
+    async ({ messageId, userId }) => {
+      try {
+        logger.log("socket:message", "delete_message_for_me received", {
+          messageId,
+          userId,
+        });
+
+        const res = await chatService.deleteMessageForMe(messageId, userId);
+        if (!res.success) {
+          socket.emit(events.ERROR, { message: res.error || "Delete failed" });
+          return;
+        }
+
+        const userSockets = socketState.getSockets(String(userId));
+        userSockets.forEach((sid) =>
+          io.to(sid).emit(events.MESSAGE_DELETED_FOR_ME, { messageId }),
+        );
+      } catch (err) {
+        logger.error("socket:message", "delete_message_for_me handler failed", err);
         socket.emit(events.ERROR, { message: "Internal server error" });
       }
     },
@@ -228,6 +259,7 @@ module.exports = function messageHandler(io, socket, socketState) {
       messages: res.messages,
       nextCursor: res.nextCursor,
       hasMore: res.hasMore,
+      otherLastReadId: res.otherLastReadId || 0,
     });
   } catch (err) {
     logger.error("socket:message", "fetch_messages failed", err);
